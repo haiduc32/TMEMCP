@@ -1,0 +1,16 @@
+{
+	"mcpServers": {
+		"tme-components": {
+			"type": "stdio",
+			"command": ".\\.venv\\Scripts\\python.exe",
+			"args": ["-m", "tme_mcp.server"],
+			"env": {
+				"TME_APP_TOKEN": "${TME_APP_TOKEN}",
+				"TME_APP_SECRET": "${TME_APP_SECRET}",
+				"TME_APP_COUNTRY": "${TME_APP_COUNTRY}",
+				"TME_APP_CURRENCY": "${TME_APP_CURRENCY}"
+			},
+			"tools": ["*"]
+		}
+	}
+}
