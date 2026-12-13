@@ -25,6 +25,37 @@ The server requires these settings in its process environment:
 
 Never commit credentials or paste them into tracked configuration. The server reads process environment variables; it does not automatically load `.env`.
 
+### Build and test a local package
+
+Install [uv](https://docs.astral.sh/uv/) if it is not already available. From the repository root, build a wheel and source archive:
+
+```powershell
+# Set the next package version in pyproject.toml first, for example 0.1.1.
+uv build --out-dir .\dist
+Get-ChildItem .\dist
+```
+
+The package version is the `version` field in `pyproject.toml`; `uv build` reads it and uses it in both artifact filenames. Increment it before each build (for example, change `0.1.0` to `0.1.1` for a patch release, `0.2.0` for a backwards-compatible feature release, or `1.0.0` for a major release). The build does not choose or increment versions automatically. Existing files in `.\dist` are not replaced when their filenames have a different version, so select the artifact matching the version you just set.
+
+The wheel includes the `tme-mcp` command and the `tme-sourcing` skill. Run the normal tests as well:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+To try the wheel with `uvx`, point an MCP client at the local wheel instead of the editable `.venv` install. For example, in the VS Code server configuration below, use:
+
+```json
+"command": "uvx",
+"args": [
+  "--from",
+  "C:\\path\\to\\TMEMCP\\dist\\tme_mcp-0.1.1-py3-none-any.whl",
+  "tme-mcp"
+]
+```
+
+Replace the path and version with the wheel you built. `uvx` installs the wheel and its dependencies in an isolated environment; the first launch may take a little longer. Keep the existing `env` entries so the server receives your own TME credentials. The server uses stdio, so launch it through an MCP client and verify its tools there; do not invoke a live TME tool unless you intend to make an API request.
+
 ### Consumer configuration: VS Code prompts
 
 The workspace's `.vscode\mcp.json` uses **VS Code editor-managed** input prompts and starts the project's Windows `.venv`. Consumers can use the following configuration with the absolute path to their Python executable:
@@ -55,6 +86,37 @@ The workspace's `.vscode\mcp.json` uses **VS Code editor-managed** input prompts
 
 VS Code prompts when the server starts, masks the token and secret, and stores the inputs for later use. No `.env` file is required for this setup.
 
+### User-scope configuration
+
+To use the server across workspaces, choose the configuration destination that matches the VS Code chat harness:
+
+- **VS Code editor-managed profile:** run **MCP: Open User Configuration** from the Command Palette, then add the `inputs` and `servers` entries from the prompted configuration above. For a local package test, use the `uvx` command and wheel path shown in [Build and test a local package](#build-and-test-a-local-package). This configuration is associated with the current VS Code profile.
+- **Copilot harness (recommended for Copilot sessions):** open **Chat: Open Customizations**, select **MCP Servers** > **Add Server**, and choose **Global** > **Copilot Global**. Its native configuration uses `mcpServers`, not `servers` or `inputs`. A local-wheel entry looks like this:
+
+  ```json
+  {
+    "mcpServers": {
+      "tme-components": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": [
+          "--from",
+          "C:\\path\\to\\TMEMCP\\dist\\tme_mcp-0.1.0-py3-none-any.whl",
+          "tme-mcp"
+        ],
+        "env": {
+          "TME_APP_TOKEN": "${TME_APP_TOKEN}",
+          "TME_APP_SECRET": "${TME_APP_SECRET}",
+          "TME_APP_COUNTRY": "${TME_APP_COUNTRY}",
+          "TME_APP_CURRENCY": "${TME_APP_CURRENCY}"
+        }
+      }
+    }
+  }
+  ```
+
+  Replace the wheel path and provide those environment variables to the Copilot host before it starts. Native Copilot configuration does not support VS Code's `${input:...}` prompts or read values from VS Code SecretStorage; do not put literal credentials in the JSON file.
+
 ### Skills over MCP
 
 The server exposes the `tme-sourcing` skill through the MCP Skills extension
@@ -67,7 +129,7 @@ BOM review by default.
 
 ### GitHub Copilot configuration
 
-**Copilot harness limitation:** VS Code input prompts and `envFile` are editor-managed features; native Copilot configuration supports neither. The prompted configuration above cannot be forwarded to the Copilot harness. A native configuration instead requires environment-variable references and values supplied in the host environment. See the [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration). The server communicates only on stdin/stdout; logs go to stderr.
+VS Code input prompts and `envFile` are editor-managed features; native Copilot configuration supports neither. The prompted configuration above cannot be forwarded to the Copilot harness. Native configuration can use environment-variable references, with values supplied in the host environment. See the [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration). The server communicates only on stdin/stdout; logs go to stderr.
 
 ## Tools and workflows
 

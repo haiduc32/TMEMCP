@@ -14,6 +14,18 @@ description: Search TME components thoroughly and prepare BOMs for TME Quick Buy
 - Report the pages searched and whether further results may exist. Refine the
   search using returned category and parameter facets where useful. Use
   `lookup_products` for exact TME symbols or manufacturer part numbers.
+- If an exact part is not found or lacks sufficient stock, search for close
+  variants before reporting it as unavailable without alternatives. Try the
+  shared manufacturer part-number stem with the variant suffix removed, then
+  inspect the results; for example, search `TLC393` for `TLC393CP` and
+  consider `TLC393IP` if found. Suffix meanings vary by manufacturer and
+  family, so do not assume that a shortened number identifies the same device
+  or that a variant is interchangeable. Compare manufacturer datasheets,
+  including electrical characteristics, pinout, package and footprint,
+  temperature range and other application-critical ratings. Check candidate
+  stock and pricing for the requested quantity. Report the exact part's status,
+  any differences and verification gaps; present unverified candidates as
+  such, and leave the item unresolved if suitability cannot be established.
 - Check critical specifications, package and datasheets before recommending a
   part or an alternative. Similar products are not necessarily compatible.
   Verify current availability and pricing; stock is not reserved.
